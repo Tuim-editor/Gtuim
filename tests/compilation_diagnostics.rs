@@ -189,6 +189,27 @@ impl Harness {
 }
 
 #[test]
+fn custom_compile_shortcut_dispatches_compile_not_panel_toggle() {
+    let mut h = Harness::new(
+        Some(r#"{"mode":"ide","onboarding_completed":true,"keybindings":{"compile":"<S-F5>"}}"#),
+        &[("main.c", b"int main(void) {}\n")],
+        &["main.c"],
+    );
+    h.eval_lua("_G.compile_shortcut_calls = 0; vim.api.nvim_create_user_command('TuimCompile', function() _G.compile_shortcut_calls = _G.compile_shortcut_calls + 1 end, {force=true})");
+    h.app.workspace.focus = FocusRegion::Editor;
+    h.send_key("<S-F5>");
+    assert_eq!(h.eval_lua("return _G.compile_shortcut_calls"), Value::from(1));
+    h.send_key("<F5>");
+    assert_eq!(h.eval_lua("return _G.compile_shortcut_calls"), Value::from(1), "rebinding must disable old shortcut");
+    h.send_key("<F4>");
+    assert!(h.app.workspace.drawer_visible && h.app.workspace.drawer_tab == 3);
+    assert_eq!(h.eval_lua("return _G.compile_shortcut_calls"), Value::from(1), "panel toggle must not run compile");
+    h.app.settings_widget.config.keybindings.compile.clear();
+    h.send_key("<S-F5>");
+    assert_eq!(h.eval_lua("return _G.compile_shortcut_calls"), Value::from(1));
+}
+
+#[test]
 fn jump_into_same_modified_buffer_preserves_edits_and_moves_cursor() {
     let mut h = Harness::new(
         Some(r#"{"mode":"ide","onboarding_completed":true}"#),

@@ -1311,7 +1311,9 @@ pub fn handle_event(app: &mut App, ev: InputEvent) {
     let in_picker = app.native_picker_chrome && app.telescope_main_rect.is_some();
     let matched_cmd = {
         let kb = &app.settings_widget.config.keybindings;
-        if !kb.compilation.is_empty() && key.eq_ignore_ascii_case(&kb.compilation) {
+        if !kb.compile.is_empty() && key.eq_ignore_ascii_case(&kb.compile) {
+            Some("compile")
+        } else if !kb.compilation.is_empty() && key.eq_ignore_ascii_case(&kb.compilation) {
             Some("compilation")
         } else if !kb.next_error.is_empty() && key.eq_ignore_ascii_case(&kb.next_error) {
             Some("next_error")

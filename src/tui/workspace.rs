@@ -69,7 +69,7 @@ pub const COMMANDS: &[CommandDef] = &[
     CommandDef {
         id: "compile",
         label: "Compile",
-        key_field: "",
+        key_field: "compile",
     },
     CommandDef {
         id: "close_buffer",

@@ -45,6 +45,7 @@ cargo build --locked --release
 
 - Open a `.png`, `.jpg`, or `.jpeg` file to preview it automatically. **Ctrl+Shift+I** or **View → Toggle Image Preview** switches between the preview and raw buffer; the preview toolbar offers full/split view, fit, zoom, and background controls.
 - **Ctrl+Shift+M** toggles live Markdown preview, including tables and inline formatting.
+- **F5** opens Compile (build-command setup); customize **Compile / Run Build Command** in **Settings → Keybindings**. **F4** separately toggles the compilation split. Existing shortcuts are preserved if F5 was already assigned.
 - In **Source Control**, use **Initialize Repository** for a project without Git, click the branch header to switch branches, or click a changed file to inspect its staged or working-tree diff. Branch switching preserves local edits and reports conflicts instead of forcing a checkout.
 
 ## Help and feedback

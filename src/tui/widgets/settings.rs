@@ -83,6 +83,8 @@ pub struct Keybindings {
     pub split_down: String,
     #[serde(default = "default_report_bug")]
     pub report_bug: String,
+    #[serde(default = "default_compile")]
+    pub compile: String,
     #[serde(default = "default_compilation")]
     pub compilation: String,
     #[serde(default = "default_next_error")]
@@ -131,6 +133,7 @@ fn default_resize_right() -> String { "<M-Right>".to_string() }
 fn default_resize_up() -> String { "<M-Up>".to_string() }
 fn default_resize_down() -> String { "<M-Down>".to_string() }
 fn default_report_bug() -> String { "<F12>".to_string() }
+fn default_compile() -> String { "<F5>".to_string() }
 fn default_compilation() -> String { "<F4>".to_string() }
 fn default_next_error() -> String { "<F8>".to_string() }
 fn default_previous_error() -> String { "<S-F8>".to_string() }
@@ -175,6 +178,7 @@ impl Keybindings {
             terminal_right: String::new(),
             split_down: String::new(),
             report_bug: default_report_bug(),
+            compile: default_compile(),
             compilation: default_compilation(),
             next_error: default_next_error(),
             previous_error: default_previous_error(),
@@ -233,6 +237,7 @@ impl Keybindings {
             "terminal_right" => &self.terminal_right,
             "split_down" => &self.split_down,
             "report_bug" => &self.report_bug,
+            "compile" => &self.compile,
             "compilation" => &self.compilation,
             "next_error" => &self.next_error,
             "previous_error" => &self.previous_error,
@@ -273,6 +278,7 @@ impl Keybindings {
             "terminal_right" => self.terminal_right = val,
             "split_down" => self.split_down = val,
             "report_bug" => self.report_bug = val,
+            "compile" => self.compile = val,
             "compilation" => self.compilation = val,
             "next_error" => self.next_error = val,
             "previous_error" => self.previous_error = val,
@@ -314,6 +320,7 @@ impl Keybindings {
             ("terminal_right", &self.terminal_right),
             ("split_down", &self.split_down),
             ("report_bug", &self.report_bug),
+            ("compile", &self.compile),
             ("compilation", &self.compilation),
             ("next_error", &self.next_error),
             ("previous_error", &self.previous_error),
@@ -457,7 +464,7 @@ impl SettingsConfig {
         let mut cfg: SettingsConfig = serde_json::from_str(&buf).map_err(|e| e.to_string())?;
         // Only add a new default when it does not shadow a saved action.
         if let Some(saved) = raw.get("keybindings").and_then(|v| v.as_object()) {
-            for field in ["focus_prev", "resize_left", "resize_right", "resize_up", "resize_down", "report_bug", "compilation", "next_error", "previous_error"] {
+            for field in ["focus_prev", "resize_left", "resize_right", "resize_up", "resize_down", "report_bug", "compile", "compilation", "next_error", "previous_error"] {
                 let key = cfg.keybindings.get_by_field(field).to_string();
                 if !saved.contains_key(field) && cfg.keybindings.has_conflict(field, &key) {
                     cfg.keybindings.set_by_field(field, String::new());
@@ -558,6 +565,7 @@ pub const KEYBINDING_ROWS: &[(&str, &str)] = &[
     ("Resize Up", "resize_up"),
     ("Resize Down", "resize_down"),
     ("Report Bug", "report_bug"),
+    ("Compile / Run Build Command", "compile"),
     ("Compilation Split", "compilation"),
     ("Next Compiler Diagnostic", "next_error"),
     ("Previous Compiler Diagnostic", "previous_error"),
@@ -1589,7 +1597,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tuim-settings-migration-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("settings.json");
-        fs::write(&path, r#"{"keybindings":{"close_buffer":"<S-F6>","save_file":"<M-Left>","report_bug":"","focus_next":"<F8>"}}"#).unwrap();
+        fs::write(&path, r#"{"keybindings":{"close_buffer":"<S-F6>","save_file":"<M-Left>","report_bug":"","focus_next":"<F8>","changes":"<F5>"}}"#).unwrap();
         let cfg = SettingsConfig::load(path.to_str().unwrap()).unwrap();
         assert_eq!(cfg.keybindings.close_buffer, "<S-F6>");
         assert_eq!(cfg.keybindings.save_file, "<M-Left>");
@@ -1597,10 +1605,29 @@ mod tests {
         assert!(cfg.keybindings.focus_prev.is_empty());
         assert!(cfg.keybindings.resize_left.is_empty());
         assert!(cfg.keybindings.report_bug.is_empty());
+        assert!(cfg.keybindings.compile.is_empty(), "new compile default must not shadow an existing F5 binding");
+        assert_eq!(cfg.keybindings.changes, "<F5>");
         assert_eq!(cfg.keybindings.resize_right, "<M-Right>");
         cfg.save(path.to_str().unwrap()).unwrap();
         assert_eq!(SettingsConfig::load(path.to_str().unwrap()).unwrap().keybindings.close_buffer, "<S-F6>");
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn compile_shortcut_is_configurable_serializable_and_conflict_checked() {
+        let mut kb = Keybindings::default();
+        assert_eq!(kb.get_by_field("compile"), "<F5>");
+        assert!(KEYBINDING_ROWS.iter().any(|(_, field)| *field == "compile"));
+        assert!(kb.has_conflict("compilation", "<F5>"));
+        assert!(kb.set_by_field("compile", "<S-F5>".into()));
+        let loaded: Keybindings = serde_json::from_str(&serde_json::to_string(&kb).unwrap()).unwrap();
+        assert_eq!(loaded.get_by_field("compile"), "<S-F5>");
+        assert!(!loaded.has_conflict("compilation", "<F5>"));
+        assert!(loaded.has_conflict("compilation", "<s-f5>"));
+        assert!(kb.set_by_field("compile", String::new()));
+        assert!(kb.get_by_field("compile").is_empty());
+        let old: Keybindings = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.compile, "<F5>");
     }
 
     #[test]
