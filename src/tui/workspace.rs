@@ -69,7 +69,7 @@ pub const COMMANDS: &[CommandDef] = &[
     CommandDef {
         id: "compile",
         label: "Compile",
-        key_field: "",
+        key_field: "compile",
     },
     CommandDef {
         id: "close_buffer",
@@ -119,6 +119,11 @@ pub const COMMANDS: &[CommandDef] = &[
     CommandDef {
         id: "open_pdf_in_split",
         label: "Open PDF in Split…",
+        key_field: "",
+    },
+    CommandDef {
+        id: "toggle_image_preview",
+        label: "Toggle Image preview",
         key_field: "",
     },
     CommandDef {
